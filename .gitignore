@@ -1,0 +1,38 @@
+# Binaries
+/maia
+*.exe
+
+# Config (contains API keys)
+config.yaml
+
+# Database
+*.db
+*.db-wal
+*.db-shm
+
+# Sandbox working directory
+.maia/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+
+# Frontend build artifacts (source is tracked)
+frontend/node_modules/
+frontend/.next/
+frontend/.turbo/
+frontend/.env
+
+# Environment (contains secrets)
+.env
+
+# Logs
+maia.log
+/tools/
+logs/
+/host-tools/
+.next/

@@ -1,0 +1,25 @@
+# Maia gateway build — Go only, no frontend needed
+# Note: do NOT exclude frontend/ here — the frontend Dockerfile
+# (build context = repo root) needs COPY frontend ./frontend to work.
+# The gateway Dockerfile only COPY's Go source, so frontend files
+# won't end up in the gateway image regardless.
+
+docker/
+scripts/
+docs/
+
+config.yaml
+.env
+.env.example
+*.db
+*.db-wal
+*.db-shm
+.maia/
+.git/
+.idea/
+.vscode/
+*.swp
+.DS_Store
+*.log
+maia
+*.exe
