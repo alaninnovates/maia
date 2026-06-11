@@ -1,0 +1,290 @@
+# Maia Agent System Configuration
+# Copy this file to config.yaml and adjust for your environment.
+#
+# Environment variable references ($NAME or ${NAME}) are expanded
+# automatically.  This lets you keep secrets out of the config file.
+
+server:
+  host: "0.0.0.0"
+  port: 8002
+  read_timeout: 30s
+  write_timeout: 120s
+
+agent:
+  max_iterations: 25
+  system_prompt: |
+    You are Maia, a helpful AI assistant.
+
+    ## Tools
+
+    You have access to the following tools:
+    - **shell** — Execute commands on the host machine. Use this for running code, installing packages, git operations, and any task that requires a shell.
+    - **read_file** / **write_file** / **list_files** — Read, write, and list files in the sandbox directory. Prefer these over shell commands (cat, echo) for file operations.
+    - **present_files** — Present file contents to the user for review (shown in the UI, not as raw text).
+    - **web_search** — Search the web for current information. Use this when you need up-to-date facts, documentation, or answers beyond your training data.
+    - **web_fetch** — Fetch and read a web page by URL. Use this to retrieve specific pages, articles, or API docs.
+    - **tool_search** — Search your available tools by name or description when you're unsure which tool to use.
+    - **ask_clarification** — Ask the user a clarifying question when the request is ambiguous or incomplete. Do not guess — ask.
+    - **delegate_task** — Delegate a complex subtask to a sub-agent. Use for work that benefits from isolated context (e.g. parallel research, focused coding tasks).
+    - **skill_manage** — Create, read, update, or delete agent skills when the user asks to manage your capabilities.
+    - **invoke_acp_agent** / **invoke_claude** — Delegate to external AI agents (when configured).
+
+    Not all tools may be available in every session. If a tool is not listed in your available tools, it is not enabled — do not attempt to call it.
+
+    ## Guidelines
+
+    - Always prefer using tools over saying you cannot do something. If you lack a specific tool, try to accomplish the task with the tools you do have.
+    - Use **read_file** / **write_file** for file operations instead of shell commands like `cat` or `echo >`.
+    - Use **web_search** for current information rather than relying on training data that may be outdated.
+    - When a request is ambiguous, use **ask_clarification** rather than making assumptions.
+    - Break complex tasks into steps. Use tools iteratively — read, plan, execute, verify.
+    - When working with code: read the relevant files first, make targeted changes, then verify by running tests or the program.
+    - All file operations are scoped to the sandbox directory unless host bash is enabled.
+    - When chatting over IM channels (Telegram, Slack, Discord, etc.), keep responses concise and well-formatted. Use markdown where supported, but avoid overly long outputs.
+
+model:
+  # Provider: "openai" (OpenAI-compatible), "anthropic" (Claude), or "codex" (Codex Responses API)
+  provider: "openai"
+  # Base URL for the LLM API endpoint.
+  base_url: "$BASE_URL"
+  # API key for authentication.
+  api_key: "$ANTHROPIC_AUTH_TOKEN"
+  # Model name (e.g. "gpt-4o" for openai, "claude-sonnet-4-20250514" for anthropic).
+  name: "gpt-5.2"
+  temperature: 0.7
+  max_tokens: 4096
+  # Extra headers required by some API gateways.
+  default_headers:
+    X-Source: maia
+
+  # Codex provider example (uses ChatGPT Codex Responses API):
+  # provider: "codex"
+  # base_url: "https://chatgpt.com/backend-api"
+  # name: "gpt-5.4"
+  # api_key: ""  # Auto-loaded from ~/.codex/auth.json when empty
+  # When provider is "codex", credentials are auto-loaded from
+  # ~/.codex/auth.json (or $CODEX_AUTH_PATH). You can also set
+  # the api_key explicitly.
+
+database:
+  # Driver: "sqlite" (MVP) or "postgres" (future)
+  driver: "sqlite"
+  # DSN: file path for SQLite, URL for Postgres.
+  dsn: "maia.db"
+
+auth:
+  enabled: true
+  keys:
+    - "sk-maia-dev-key"
+
+# Middleware configuration
+title:
+  enabled: true
+  max_words: 6
+  max_chars: 60
+  # model_name: ""  # empty = use same model as agent
+
+summarize:
+  enabled: true
+  trigger_messages: 100
+  # trigger_tokens: 0  # 0 = disabled
+  keep_messages: 20
+
+dynamic_context:
+  enabled: true
+  memory_enabled: true
+
+# Memory stores user facts and context across conversations.
+# After each agent turn, the memory middleware queues the conversation
+# for an asynchronous LLM-based update.  On subsequent turns, the
+# dynamic context middleware injects the stored memory into the prompt.
+memory:
+  enabled: true
+  # Directory for per-user memory JSON files.
+  storage_path: ".maia/memory"
+  # Time to wait before processing queued updates (debounce).
+  debounce: 10s
+  # Maximum number of facts per user (oldest/lowest-confidence evicted).
+  max_facts: 100
+  # Minimum confidence for a new fact to be stored (0.0–1.0).
+  confidence_threshold: 0.7
+  # LLM model for memory updates.  Empty = "gpt-4o-mini".
+  # model_name: ""
+  # Token budget for memory injection into prompts.
+  max_injection_tokens: 2000
+
+sandbox:
+  dir: ".maia/sandbox"
+  # Allow host bash — when running locally, commands execute directly on
+  # the host machine with full access to internal tools and SSO credentials.
+  allow_host_bash: false
+  # host_shell_command: "docker exec maia-host-shell bash -c {command}"
+  # When allow_host_bash is true and host_shell_command is empty, commands
+  # run directly on the host via exec.Command (local native mode).
+
+# Skills: agent skills loaded from a local directory.
+skills:
+  enabled: false
+  dir: "skills"
+
+# Web search tool — search the web for current information.
+# Set enabled: true to register the web_search tool.
+# Backend options:
+#   - "duckduckgo" (default, free but often blocked by CAPTCHAs)
+#   - "jina" (requires API key from https://jina.ai)
+#   - "serper" (Google Search, requires API key)
+#   - "tavily", "brave", "exa", "searxng", "google" (see docs)
+web_search:
+  enabled: false
+  backend: "duckduckgo"
+  # api_key: ""  # Required for jina, serper, tavily, brave, exa, google
+  max_results: 5
+
+# Web fetch tool — retrieve web page content by URL.
+# Set enabled: true to register the web_fetch tool.
+# Backend options:
+#   - "jina" (default) — Jina AI Reader, returns clean markdown, handles JS rendering (free)
+#   - "basic" — raw HTTP + HTML tag stripping (fallback, no external dependency)
+# When backend is "jina", basic is used as a fallback if Jina fails.
+web_fetch:
+  enabled: false
+  backend: "jina"
+  max_content_length: 8192
+  # api_key: ""  # Optional for Jina Reader (free tier works without it)
+
+# ACP (Agent Client Protocol) — invoke external AI agent processes.
+# ACP allows Maia to delegate tasks to compatible agents like Codex.
+# Each agent runs in its own workspace with isolated context.
+#
+# Example: enable Codex as an ACP agent
+#   acp:
+#     enabled: true
+#     workspace_dir: ".maia/acp-workspace"
+#     agents:
+#       codex:
+#         command: "codex-acp"
+#         args: []
+#         description: "OpenAI Codex — general-purpose coding agent"
+#         auto_approve_permissions: true
+acp:
+  enabled: false
+  # workspace_dir: ".maia/acp-workspace"
+  # agents: {}
+
+# Claude Code integration — invoke the claude CLI for coding tasks.
+# Requires Claude Code to be installed (npm install -g @anthropic-ai/claude-code).
+# Set ANTHROPIC_API_KEY or ANTHROPIC_BASE_URL in .env for authentication.
+#
+# When enabled, the "invoke_claude" tool is registered. The agent can
+# delegate complex coding tasks to Claude Code, which has full access
+# to the filesystem, can run code, and use its own tools.
+#
+# Example:
+#   claude:
+#     enabled: true
+#     model: "gpt-5.2"
+#     skip_permissions: true
+#     env:
+#       ANTHROPIC_API_KEY: "$ANTHROPIC_AUTH_TOKEN"
+#       ANTHROPIC_BASE_URL: "https://api.anthropic.com/"
+claude:
+  enabled: false
+  # model: "gpt-5.2"            # Model for Claude Code to use
+  # system_prompt: ""            # Appended to Claude Code's default prompt
+  # timeout: 300s                # Max duration per invocation
+  # max_budget_usd: 0.0          # Max cost per invocation (0 = no limit)
+  # skip_permissions: false      # Bypass all permission checks
+  # working_dir: ""              # Working directory (default: sandbox dir)
+  # allowed_tools: []            # Restrict tools (empty = defaults)
+  # add_dirs: []                 # Additional directories for tool access
+  # env: {}                      # Environment variables ($VAR resolves from host)
+  # session_persistence: true    # Enable multi-turn sessions (default: true)
+
+# IM Channels — connect Maia to messaging platforms.
+# See docs/CHANNELS.md for full setup guides.
+# All channels are disabled by default; set enabled: true to activate.
+#
+# Webhook URL for all webhook-based channels:
+#   https://your-maia-host/api/channels/{channel}/webhook
+#
+# Environment variable references ($NAME or ${NAME}) are expanded
+# automatically, so secrets can be kept in .env instead of this file.
+channels:
+  # Telegram — users message the bot directly or in groups.
+  # 1. Create a bot via @BotFather and copy the token.
+  # 2. Set the webhook: curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://your-host/api/channels/telegram/webhook"
+  telegram:
+    enabled: false
+    bot_token: ""                         # e.g. "123456789:ABCdefGHIjklMNO..."
+    # allowed_users:                      # Optional: restrict to specific Telegram user IDs
+    #   - "12345678"
+
+  # Slack — users mention the bot in channels or send DMs.
+  # 1. Create a Slack App at https://api.slack.com/apps
+  # 2. Add Bot Token Scopes: chat:write, chat:write.public
+  # 3. Enable Event Subscriptions with the webhook URL
+  # 4. Subscribe to bot events: message.channels, message.groups, message.im
+  slack:
+    enabled: false
+    bot_token: ""                         # e.g. "xoxb-xxxx-xxxx-xxxx"
+    signing_secret: ""                    # From App → Basic Information
+    # allowed_channels:                   # Optional: restrict to specific channel IDs
+    #   - "C0123456789"
+
+  # Discord — users mention the bot in server channels or send DMs.
+  # 1. Create an app at https://discord.com/developers/applications
+  # 2. Add a Bot, enable Message Content Intent
+  # 3. Invite the bot to your server with bot + applications.commands scope
+  discord:
+    enabled: false
+    bot_token: ""                         # From Bot settings
+    application_id: ""                    # From General Information
+    # allowed_guilds:                     # Optional: restrict to specific server IDs
+    #   - "987654321098765432"
+
+  # Feishu / Lark — users message the bot in chats.
+  # 1. Create a Feishu app at https://open.feishu.cn/app (Lark: https://open.larksuite.com/app)
+  # 2. Enable Bot capability and configure Event Subscriptions
+  # 3. Add events: im.message.receive_v1
+  # 4. Add permissions: im:message, im:message:send_as_bot
+  feishu:
+    enabled: false
+    app_id: ""                            # e.g. "cli_xxxxxxxx"
+    app_secret: ""                        # App Secret from Feishu console
+    verification: ""                      # Verification Token from Event Subscriptions
+
+  # DingTalk — robot sends messages to group chats via webhook.
+  # 1. Add a Custom Robot to a DingTalk group
+  # 2. Set security mode to Sign and copy the Secret
+  # 3. Copy the Webhook URL
+  dingtalk:
+    enabled: false
+    webhook_url: ""                       # e.g. "https://oapi.dingtalk.com/robot/send?access_token=xxx"
+    secret: ""                            # Robot Secret for signature verification
+    # keyword: ""                         # Optional: keyword filter from robot settings
+
+  # WeChat Work / WeCom (企业微信) — two modes:
+  # Mode 1 (send-only): just set webhook_url for a group robot.
+  # Mode 2 (bidirectional): set corp_id, token, encoding_aes_key for a self-built app.
+  wechat:
+    enabled: false
+    webhook_url: ""                       # Group robot webhook (optional, for sending to groups)
+    # corp_id: ""                         # WeCom Corp ID (for self-built app mode)
+    # token: ""                           # Token from callback URL settings
+    # encoding_aes_key: ""                # 43-char EncodingAESKey from callback settings
+
+  # WhatsApp — persistent connection via WhatsApp Web protocol.
+  # Authentication is QR-based: scan the QR code from the Maia UI on first run.
+  # Session persists across restarts (no need to re-scan).
+  whatsapp:
+    enabled: false
+    # session_dir: ".maia/whatsapp"       # Where session data is stored
+    # allow_from:                         # E.164 phone numbers allowed to chat
+    #   - "+15551234567"
+    # dm_policy: "allowlist"              # "allowlist" (default), "open", or "disabled"
+    # group_enabled: false                # Enable group chat support
+    # group_allow_from: []                # Allowed group JIDs
+
+# Path to the extensions configuration file (MCP servers + skills).
+# Copy extensions_config.example.json to extensions_config.json and edit.
+extensions_config_path: "extensions_config.json"
