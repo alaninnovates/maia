@@ -1,0 +1,41 @@
+# Maia Gateway
+#
+#   docker compose up -d              # Gateway only (port 8002)
+#   docker compose -f docker-compose.yaml -f docker-compose.full.yaml up -d  # Full stack (port 8002)
+
+services:
+  maia:
+    build:
+      context: ../
+      dockerfile: Dockerfile
+    container_name: maia-gateway
+    ports:
+      - "8002:8002"
+    volumes:
+      - ../config.yaml:/etc/maia/config.yaml:ro
+      - ../extensions_config.json:/etc/maia/extensions_config.json:ro
+      - ../skills:/app/skills:ro
+      - maia-data:/app/.maia
+    environment:
+      - MAIA_CONFIG=/etc/maia/config.yaml
+    env_file:
+      - path: ../.env
+        required: false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - maia
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8002/api/models"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+volumes:
+  maia-data:
+
+networks:
+  maia:
+    driver: bridge

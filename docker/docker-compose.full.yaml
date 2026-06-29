@@ -1,0 +1,69 @@
+# Full stack overlay — adds frontend + nginx on top of the gateway.
+#
+# Usage: docker compose -f docker-compose.yaml -f docker-compose.full.yaml up -d
+# Access: http://localhost:8002
+
+services:
+  maia:
+    volumes:
+      # Docker socket for host bash (allows shell tool to exec on host-shell)
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      host-shell:
+        condition: service_started
+
+  # Host shell container: a persistent Alpine container with host filesystem
+  # and network access.  The maia gateway uses "docker exec host-shell ..."
+  # to run commands on the host when allow_host_bash is enabled.
+  host-shell:
+    image: alpine:3.21
+    container_name: maia-host-shell
+    # Use host network so shell commands can reach host network services.
+    network_mode: host
+    # Mount the host home directory so auth tokens and config are accessible.
+    # On macOS Docker Desktop, only paths under /Users are mountable by default.
+    volumes:
+      - /Users:/Users
+    # Install bash for command execution.
+    command: >
+      sh -c "apk add --no-cache bash
+      && tail -f /dev/null"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ../
+      dockerfile: frontend/Dockerfile
+      target: prod
+    container_name: maia-frontend
+    environment:
+      - MAIA_INTERNAL_GATEWAY_BASE_URL=http://maia:8002
+    env_file:
+      - path: ../frontend/.env
+        required: false
+    networks:
+      - maia
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: maia-nginx
+    ports:
+      - "${PORT:-8002}:8002"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf.template:ro
+    command: >
+      sh -c "cp /etc/nginx/nginx.conf.template /etc/nginx/nginx.conf
+      && nginx -g 'daemon off;'"
+    depends_on:
+      - maia
+      - frontend
+    networks:
+      - maia
+    restart: unless-stopped
