@@ -1,0 +1,232 @@
+---
+title: Configuration
+description: Maia is configured through config.yaml and .env. This page covers the configuration that most operators need to set up.
+---
+
+import { Callout, Tabs } from "nextra/components";
+
+# Configuration
+
+Maia is configured through two files and a set of environment variables. This page covers the configuration that most operators need to set up.
+
+## Configuration files
+
+| File                     | Purpose                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `config.yaml`            | Gateway configuration: model, auth, sandbox, tools, skills, memory, and all settings |
+| `.env`                   | Secrets and environment variables (loaded at startup, referenced as `$VAR` in config) |
+| `extensions_config.json` | MCP servers and skill enable/disable state (managed by the App UI and Gateway API)  |
+
+## First-time setup
+
+```bash
+make config
+```
+
+This creates `config.yaml`, `.env`, and `extensions_config.json` from templates (only if they don't already exist).
+
+## config.yaml
+
+Start by copying the example:
+
+```bash
+cp config.example.yaml config.yaml
+```
+
+The most important sections:
+
+### Model
+
+Configure the LLM provider and model. At least one model is required.
+
+```yaml
+model:
+  provider: "openai"              # "openai" or "anthropic"
+  base_url: "$BASE_URL"           # API endpoint (env var expansion supported)
+  api_key: "$ANTHROPIC_AUTH_TOKEN" # API key (referenced from .env)
+  name: "gpt-4o"                  # Model identifier
+  temperature: 0.7
+  max_tokens: 4096
+```
+
+<Tabs items={["OpenAI-compatible", "Anthropic/Claude", "DeepSeek", "Ollama", "Codex"]}>
+  <Tabs.Tab>
+```yaml
+model:
+  provider: "openai"
+  base_url: "https://api.openai.com/v1"
+  api_key: "$OPENAI_API_KEY"
+  name: "gpt-4o"
+```
+
+Works with any OpenAI-compatible endpoint (vLLM, DeepSeek, Ollama in compatible mode, etc.).
+  </Tabs.Tab>
+  <Tabs.Tab>
+```yaml
+model:
+  provider: "anthropic"
+  base_url: "https://api.anthropic.com"
+  api_key: "$ANTHROPIC_API_KEY"
+  name: "claude-sonnet-4-20250514"
+  max_tokens: 8192
+```
+  </Tabs.Tab>
+  <Tabs.Tab>
+```yaml
+model:
+  provider: "openai"
+  base_url: "https://api.deepseek.com/v1"
+  api_key: "$DEEPSEEK_API_KEY"
+  name: "deepseek-reasoner"
+```
+
+DeepSeek uses the OpenAI-compatible protocol with specific quirks handled automatically.
+  </Tabs.Tab>
+  <Tabs.Tab>
+```yaml
+model:
+  provider: "openai"
+  base_url: "http://localhost:11434/v1"
+  api_key: "ollama"              # Ollama doesn't require a real key
+  name: "qwen3:32b"
+```
+  </Tabs.Tab>
+  <Tabs.Tab>
+```yaml
+model:
+  provider: "codex"
+  base_url: "https://chatgpt.com/backend-api"
+  name: "gpt-5.4"
+  # api_key: ""  # Auto-loaded from ~/.codex/auth.json when empty
+```
+
+The Codex provider uses the ChatGPT Codex Responses API. Credentials are auto-loaded from `~/.codex/auth.json`.
+  </Tabs.Tab>
+</Tabs>
+
+### Auth
+
+Control whether authentication is required:
+
+```yaml
+auth:
+  enabled: true           # Set false to disable auth (dev/local only)
+  keys:
+    - "sk-maia-dev-key"   # JWT signing keys
+```
+
+When `auth.enabled: false`, the gateway accepts all requests without authentication. The frontend detects this from the gateway's `/api/auth/setup-status` endpoint and skips the login flow.
+
+### Sandbox
+
+Choose the execution environment for agent file and command operations:
+
+```yaml
+sandbox:
+  dir: ".maia/sandbox"         # Working directory for file operations
+  allow_host_bash: false       # Set true for host command execution
+  # host_shell_command: "docker exec host-shell bash -c {command}"  # Docker mode
+```
+
+When `allow_host_bash: true`, shell commands run directly on the host with full access. For Docker deployments, use `host_shell_command` to route through a container.
+
+### Database
+
+```yaml
+database:
+  driver: "sqlite"    # "sqlite" (current) or "postgres" (future)
+  dsn: "maia.db"      # File path for SQLite, URL for Postgres
+```
+
+### Memory
+
+```yaml
+memory:
+  enabled: true
+  storage_path: ".maia/memory"
+  debounce: 10s
+  max_facts: 100
+  confidence_threshold: 0.7
+  max_injection_tokens: 2000
+```
+
+### Web Search
+
+```yaml
+web_search:
+  enabled: true
+  backend: "duckduckgo"    # duckduckgo, serper, tavily, brave, exa, searxng, google
+  # api_key: ""            # Required for all except duckduckgo and searxng
+  max_results: 5
+```
+
+### Web Fetch
+
+```yaml
+web_fetch:
+  enabled: true
+  backend: "jina"            # "jina" (recommended) or "basic"
+  max_content_length: 8192
+  # api_key: ""              # Optional — Jina free tier works without it
+```
+
+## Environment variables (.env)
+
+The `.env` file is loaded at startup **before** `config.yaml` is parsed. This means `$VARIABLE` references in config work even if you haven't exported them in your shell. Existing env vars are NOT overridden by `.env`.
+
+| Variable                | Required | Description                                                      |
+| ----------------------- | -------- | ---------------------------------------------------------------- |
+| `ANTHROPIC_AUTH_TOKEN`  | Yes      | LLM API key (referenced by `api_key:` in config)                |
+| `PORT`                  | Optional | Gateway port (default: 8002)                                     |
+
+Additional API keys as needed:
+
+```bash
+# .env
+ANTHROPIC_AUTH_TOKEN=sk-your-key-here
+SERPER_API_KEY=...          # For web_search backend: serper
+BRAVE_API_KEY=...           # For web_search backend: brave
+TAVILY_API_KEY=...          # For web_search backend: tavily
+JINA_API_KEY=...            # For web_fetch backend: jina (optional)
+```
+
+## Frontend environment variables
+
+Set in `frontend/.env` before running the frontend:
+
+| Variable                          | Required | Description                                            |
+| --------------------------------- | -------- | ------------------------------------------------------ |
+| `MAIA_INTERNAL_GATEWAY_BASE_URL`  | Optional | Gateway URL for SSR (default: `http://127.0.0.1:8002`) |
+| `NEXT_PUBLIC_BACKEND_BASE_URL`    | Optional | Override API base URL (skip if using Next.js rewrites) |
+| `SKIP_ENV_VALIDATION`             | Optional | Set to `1` to skip env validation during build         |
+
+## extensions_config.json
+
+This file manages MCP server connections and skill enable/disable state. It is created automatically when you first manage extensions through the App UI or Gateway API.
+
+Manual example:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "enabled": true,
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/dir"],
+      "env": {}
+    }
+  },
+  "skills": {}
+}
+```
+
+<Cards num={2}>
+  <Cards.Card
+    title="Deployment Guide"
+    href="/docs/application/deployment-guide"
+  />
+  <Cards.Card
+    title="Quick Start"
+    href="/docs/application/quick-start"
+  />
+</Cards>

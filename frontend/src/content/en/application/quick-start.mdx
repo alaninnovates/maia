@@ -1,0 +1,111 @@
+---
+title: Quick Start
+description: This guide walks you through starting Maia on your local machine. The Go gateway serves the API on port 8002, and the Next.js frontend runs on port 3000.
+---
+
+import { Callout, Steps } from "nextra/components";
+
+# Quick Start
+
+<Callout type="info" emoji="⚡">
+  Get Maia running locally in about 5 minutes. You need a machine with
+  Go 1.23+, Node.js 22+, and at least one LLM API key.
+</Callout>
+
+This guide walks you through starting Maia on your local machine using the `make dev-full` workflow. The Go gateway serves the API on port 8002, and the Next.js frontend runs on port 3000.
+
+## Prerequisites
+
+| Tool    | Minimum version    |
+| ------- | ------------------ |
+| Go      | 1.23               |
+| Node.js | 22                 |
+| pnpm    | 10                 |
+
+On macOS, install with `brew install go node pnpm`. On Linux, use your distribution's package manager.
+
+## Steps
+
+<Steps>
+
+### Clone the repository
+
+```bash
+git clone https://github.com/alaninnovates/maia.git
+cd maia
+```
+
+### Create your config files
+
+```bash
+make config
+```
+
+This creates `config.yaml`, `.env`, and `extensions_config.json` from templates (only if they don't already exist).
+
+### Set your API key
+
+Edit `.env` and add your LLM API key:
+
+```bash
+ANTHROPIC_AUTH_TOKEN=sk-your-key-here
+```
+
+Then edit `config.yaml` to configure a model. The minimum is setting the model name and ensuring the API key reference is correct:
+
+```yaml
+model:
+  provider: "openai"         # or "anthropic"
+  base_url: "$BASE_URL"      # your API endpoint
+  api_key: "$ANTHROPIC_AUTH_TOKEN"
+  name: "gpt-4o"             # model identifier
+```
+
+See [Configuration](/docs/application/configuration) for examples with other providers.
+
+### Install frontend dependencies
+
+```bash
+cd frontend && pnpm install && cd ..
+```
+
+### Start all services
+
+```bash
+make dev-full
+```
+
+This starts:
+
+- **Gateway** (Go binary) on port `8002` — API + agent runtime
+- **Frontend** (Next.js) on port `3000` — web UI
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### Stop all services
+
+```bash
+make dev-stop
+```
+
+</Steps>
+
+## What happens when you run `make dev-full`
+
+1. The Go binary is built (`make build`).
+2. The gateway starts with `./maia --config config.yaml`.
+3. The script waits until the gateway responds on `:8002`.
+4. The Next.js frontend starts with `pnpm dev`.
+
+<Callout type="tip">
+  If something is not working, check `/tmp/maia.log` for gateway errors.
+  Most startup issues (missing API keys, config parsing failures) appear there.
+</Callout>
+
+<Cards num={2}>
+  <Cards.Card
+    title="Deployment Guide"
+    href="/docs/application/deployment-guide"
+  />
+  <Cards.Card title="Configuration" href="/docs/application/configuration" />
+</Cards>

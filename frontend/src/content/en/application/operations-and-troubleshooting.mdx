@@ -1,0 +1,118 @@
+---
+title: Operations and Troubleshooting
+description: This page covers day-to-day operational tasks and solutions to common problems when running Maia.
+---
+
+import { Callout } from "nextra/components";
+
+# Operations and Troubleshooting
+
+This page covers day-to-day operational tasks and solutions to common problems when running Maia.
+
+## Log files
+
+When running with `make dev-full`, the gateway writes logs to `/tmp/maia.log`:
+
+```bash
+tail -f /tmp/maia.log
+```
+
+The frontend logs appear directly in the terminal.
+
+Adjust the gateway log level in `config.yaml` (not yet configurable — defaults to `info`).
+
+## Health checks
+
+Verify the gateway is responding:
+
+```bash
+# Gateway health
+curl http://localhost:8002/health
+
+# List configured models
+curl http://localhost:8002/api/models
+```
+
+## Common problems
+
+### The app loads but the agent doesn't respond
+
+1. Check `/tmp/maia.log` for startup errors.
+2. Verify your model is correctly configured in `config.yaml` with a valid API key.
+3. Confirm the `ANTHROPIC_AUTH_TOKEN` (or relevant key) is set in `.env`.
+4. Test the model endpoint directly with `curl` to rule out network issues.
+
+---
+
+### Model API errors in the agent response
+
+The agent reports an error like `"no model provider configured"` or `"model not found"`:
+
+- Check that the `model:` section in `config.yaml` has a valid `provider`, `name`, and `api_key`.
+- Verify the `api_key:` is referencing the correct environment variable and that the variable is set in `.env`.
+- For OpenAI-compatible providers, ensure `base_url` includes the `/v1` path if required.
+
+---
+
+### 401 Unauthorized on API calls
+
+This means the gateway has `auth.enabled: true` but the frontend doesn't have a valid session:
+
+- If running locally without auth, set `auth.enabled: false` in `config.yaml`.
+- The frontend discovers auth state from the gateway's `/api/auth/setup-status` endpoint — make sure the gateway is running before the frontend.
+
+---
+
+### Sandbox-related tool failures
+
+If file tools (`read_file`, `write_file`, `shell`) fail with permission or path errors:
+
+1. Check that `sandbox.dir` in `config.yaml` points to a writable directory.
+2. For `allow_host_bash: true`, verify the host shell is accessible.
+3. For Docker with `host_shell_command`, check the host-shell container is running: `docker ps | grep host-shell`.
+
+---
+
+### MCP tools not loading
+
+If MCP tools appear in `extensions_config.json` but are not available in the agent:
+
+1. Check `/tmp/maia.log` for MCP initialization errors.
+2. Verify the MCP server command is installed (`npx`, `uvx`, or the relevant binary).
+3. Test the server command manually to confirm it starts without errors.
+
+---
+
+### Memory not persisting across sessions
+
+- Verify `memory.enabled: true` in `config.yaml`.
+- Check that the `storage_path` directory is writable.
+- Look for memory update errors in `/tmp/maia.log`.
+
+## Data backup
+
+Maia stores data in `.maia/`:
+
+```
+.maia/
+  maia.db              # SQLite database (threads, runs, messages)
+  memory/              # Per-user memory JSON files
+  sandbox/             # Sandbox working directory
+```
+
+Back up the entire `.maia/` directory to preserve conversation history, artifacts, and learned memory.
+
+## Restarting services
+
+```bash
+make dev-stop
+make dev-full
+```
+
+<Cards num={2}>
+  <Cards.Card
+    title="Deployment Guide"
+    href="/docs/application/deployment-guide"
+  />
+  <Cards.Card title="Configuration" href="/docs/application/configuration" />
+</Cards>

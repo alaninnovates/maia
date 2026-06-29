@@ -1,0 +1,92 @@
+---
+title: Architecture
+description: "Maia is a Go-based agent system with a ReAct loop at its core. The gateway, agent, and middleware all run in a single binary."
+---
+
+import { Callout } from "nextra/components";
+
+# Architecture
+
+<Callout type="info" emoji="⚙️">
+  Maia is a single Go binary that combines the gateway, agent runtime, and
+  middleware into one process. No Python, no separate orchestrator.
+</Callout>
+
+## System Overview
+
+Maia has three main layers that all run in-process:
+
+1. **Gateway** — HTTP API server with SSE streaming, authentication, and channel webhooks
+2. **Agent** — ReAct loop that calls models and executes tools
+3. **Middleware** — 24 composable hook layers that modify behavior without changing the core loop
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│  Gateway (HTTP/SSE) — :8002                                         │
+│  ┌──────────────────┐  ┌──────────────┐  ┌───────────────────────┐  │
+│  │ Thread/Run API   │  │ Auth API     │  │ Channel Webhooks      │  │
+│  │ Memory / Models  │  │ OIDC Login   │  │ Feishu/Slack/Telegram │  │
+│  │ Skills / MCP     │  │ JWT Tokens   │  │                       │  │
+│  └──────────────────┘  └──────────────┘  └───────────────────────┘  │
+├──────────────────────────────────────────────────────────────────────┤
+│  Middleware (24 layers)                                              │
+│  WrapModelCall → BeforeAgent → AfterModel → WrapToolCall → AfterAgent│
+├──────────────────────────────────────────────────────────────────────┤
+│  Agent (ReAct Loop)                                                 │
+│  ┌──────────────────┐   ┌──────────────────────────────────────┐    │
+│  │  Model Provider   │   │  Tool Registry                       │    │
+│  │  OpenAI/Anthropic │   │  shell, read_file, write_file,       │    │
+│  │  vLLM/DeepSeek    │   │  web_search, web_fetch, skill_manage │    │
+│  └──────────────────┘   │  invoke_acp_agent, invoke_claude     │    │
+│                          │  + MCP tools                         │    │
+│  ┌──────────────────┐   └──────────────────────────────────────┘    │
+│  │  Subagent Executor│                                              │
+│  │  delegate_task    │                                              │
+│  └──────────────────┘                                               │
+├──────────────────────────────────────────────────────────────────────┤
+│  Sandbox (local or host bash)     Memory (JSON)    Skills (files)   │
+│  Store (SQLite)                                                       │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+## Key Design Decisions
+
+### ReAct loop, not a graph engine
+
+Maia uses a simple for-loop: call the model, execute tool calls, repeat. There is no DAG, no conditional edges, no graph orchestration. This makes the control flow easy to understand and debug.
+
+### Immutable state
+
+Every state transition produces a new `State` value. The original is never mutated. This eliminates whole classes of bugs and makes middleware safe to compose.
+
+### Interface-segregated hooks
+
+Middleware implements only the phases it needs (`BeforeAgent`, `AfterModel`, `WrapModelCall`, `WrapToolCall`, etc.). The agent type-asserts to discover supported phases — no base class inheritance required.
+
+### Multi-protocol providers
+
+OpenAI Chat Completions and Anthropic Messages are both supported. Provider-specific quirks (e.g., DeepSeek's `finish_reason: "stop"` for tool calls, vLLM's need for `tool_choice: "auto"`) are handled via a `Quirks` struct — no subclass hierarchy.
+
+### Single binary, no Python
+
+Everything compiles to one static Go binary (~17 MB). No virtual environments, no pip installs, no Python runtime.
+
+### .env file loading
+
+The `.env` file is loaded at startup before config parsing, so `$VARIABLE` references in `config.yaml` work without exporting variables in your shell.
+
+## Frontend
+
+The frontend is a separate Next.js application that communicates with the gateway via REST and SSE. It handles:
+
+- Thread-based chat conversations with streaming responses
+- Artifact viewing and file management
+- Settings, channel management, and agent configuration
+- Authentication (OIDC login or auth-disabled mode)
+
+The frontend can run standalone (`pnpm dev` on port 3000) or behind the nginx reverse proxy in Docker deployments.
+
+<Cards num={2}>
+  <Cards.Card title="Core Concepts" href="/docs/introduction/core-concepts" />
+  <Cards.Card title="Quick Start" href="/docs/application/quick-start" />
+</Cards>

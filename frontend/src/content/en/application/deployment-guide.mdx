@@ -1,0 +1,141 @@
+---
+title: Deployment Guide
+description: "This guide covers all supported deployment methods for Maia: local development, Docker Compose, and production considerations."
+---
+
+import { Callout, Steps, Tabs } from "nextra/components";
+
+# Deployment Guide
+
+This guide covers all supported deployment methods for Maia: local development, Docker Compose, and production considerations.
+
+## Local development deployment
+
+The local workflow is the fastest way to run Maia. The Go gateway and Next.js frontend run as native processes.
+
+<Tabs items={["Start", "Stop"]}>
+  <Tabs.Tab>
+```bash
+make dev-full
+```
+
+Services started:
+
+| Service     | Port | Description                              |
+| ----------- | ---- | ---------------------------------------- |
+| Gateway     | 8002 | Go binary — API + agent runtime          |
+| Frontend    | 3000 | Next.js UI                               |
+
+Access the app at **http://localhost:3000**.
+
+  </Tabs.Tab>
+  <Tabs.Tab>
+```bash
+make dev-stop
+```
+
+Stops both gateway and frontend processes.
+
+  </Tabs.Tab>
+</Tabs>
+
+## Docker Compose deployment
+
+Docker Compose runs all services in containers with nginx as a reverse proxy. Use this for a production-like local setup or for team environments.
+
+### Prerequisites
+
+- Docker (or Docker Desktop / OrbStack on macOS)
+- A configured `config.yaml` at the repo root
+
+### Full stack deployment
+
+```bash
+docker compose -f docker/docker-compose.yaml -f docker/docker-compose.full.yaml up -d
+```
+
+Services: nginx (port 8002), frontend, gateway, and optionally host-shell (for host bash mode).
+
+Access the app at **http://localhost:8002**.
+
+### Environment variables
+
+Create a `.env` file in the repo root for secrets and runtime configuration:
+
+```bash
+# .env
+ANTHROPIC_AUTH_TOKEN=sk-your-key-here
+```
+
+The `docker-compose*.yaml` files include an `env_file: ../.env` directive that loads this automatically.
+
+### Data persistence
+
+Maia stores data in `.maia/` (SQLite database, memory, sandbox). In Docker deployments, ensure this directory is persisted via a volume mount.
+
+## Production deployment considerations
+
+### Sandbox mode selection
+
+| Mode                    | Config                   | Use case                            |
+| ----------------------- | ------------------------ | ----------------------------------- |
+| Local sandbox           | `allow_host_bash: false` | Single-user, local dev              |
+| Host bash               | `allow_host_bash: true`  | Trusted single-user, local tools    |
+| Docker host-shell       | `host_shell_command`     | Multi-user, containerized isolation |
+
+### Authentication
+
+Maia supports two auth modes, configured in `config.yaml`:
+
+**Auth disabled** (local/dev only):
+```yaml
+auth:
+  enabled: false
+```
+
+**Auth enabled** (production):
+```yaml
+auth:
+  enabled: true
+  keys:
+    - "your-jwt-signing-key"
+```
+
+When auth is enabled, users log in via OIDC (configured per environment). The gateway issues JWT tokens.
+
+### nginx configuration
+
+In Docker deployments, nginx proxies all traffic:
+- `/api/*` routes → gateway
+- All other routes → frontend
+
+nginx is preconfigured in `docker/nginx/nginx.conf`.
+
+### Resource recommendations
+
+| Service                  | Minimum          | Recommended      |
+| ------------------------ | ---------------- | ---------------- |
+| Gateway + agent runtime  | 2 vCPU, 4 GB RAM | 4 vCPU, 8 GB RAM |
+| Frontend                 | 0.5 vCPU, 512 MB | 1 vCPU, 1 GB     |
+
+## Deployment verification
+
+After starting, verify the deployment:
+
+```bash
+# Check Gateway health
+curl http://localhost:8002/health
+
+# List configured models
+curl http://localhost:8002/api/models
+```
+
+A working deployment returns a `200` response from each endpoint.
+
+<Cards num={2}>
+  <Cards.Card title="Configuration" href="/docs/application/configuration" />
+  <Cards.Card
+    title="Operations & Troubleshooting"
+    href="/docs/application/operations-and-troubleshooting"
+  />
+</Cards>

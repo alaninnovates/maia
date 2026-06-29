@@ -1,0 +1,32 @@
+---
+title: Introduction
+description: Maia is a Go-based agent system with a ReAct loop, middleware, tools, and persistent memory.
+---
+
+
+# Introduction
+
+Welcome to Maia!
+
+Maia is an open-source agent system built in Go. Rather than treating an AI agent as a simple text generator or a hardcoded workflow graph, Maia runs a composable ReAct loop that packages the core components required for agents to perform meaningful, long-horizon work — all in a single static binary.
+
+## What is Maia?
+
+Maia bridges the gap between raw LLMs and production-ready agent workflows. It focuses on the capabilities necessary to complete complex tasks:
+
+- **Long-Horizon Planning**: Keeping agents on-track and coherent across multiple reasoning cycles and tool invocations.
+- **Decomposition via Subagents**: Breaking complex work into parallel, isolated tasks that don't overwhelm the main agent's context window.
+- **Sandboxed Execution**: Giving agents a safe, isolated filesystem environment where they can write files, run tests, and execute code.
+- **Modular Skills & Tools**: Loading capabilities dynamically so the agent's core stays general while adapting to specific workloads (e.g. deep research or data analysis).
+- **Persistent Memory & Context Engineering**: Managing what the agent remembers, summarizes, or forgets across turns and sessions.
+- **24 Middleware Hooks**: Composable layers that modify behavior (loop detection, token budgets, memory injection, title generation, etc.) without changing the core loop.
+
+## Section Contents
+
+To help you build the right mental model before diving into implementation:
+
+<Cards num={3}>
+  <Cards.Card title="Why Maia" href="/docs/introduction/why-maia" />
+  <Cards.Card title="Core Concepts" href="/docs/introduction/core-concepts" />
+  <Cards.Card title="Architecture" href="/docs/introduction/architecture" />
+</Cards>
