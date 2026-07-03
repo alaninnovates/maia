@@ -155,6 +155,8 @@ func WithQuirks(quirks Quirks) Option {
 }
 
 // NewProvider creates a new OpenAI-compatible provider.
+// baseURL must be a valid URL (e.g. https://api.openai.com/v1); if empty,
+// all requests will fail with "unsupported protocol scheme".
 func NewProvider(baseURL, apiKey, modelName string, opts ...Option) *Provider {
 	p := &Provider{
 		client:  http.DefaultClient,
@@ -164,6 +166,9 @@ func NewProvider(baseURL, apiKey, modelName string, opts ...Option) *Provider {
 	}
 	for _, opt := range opts {
 		opt(p)
+	}
+	if p.baseURL == "" {
+		slog.Warn("openai provider created with empty base_url — set model.base_url in config.yaml or BASE_URL in .env")
 	}
 	return p
 }
@@ -289,6 +294,9 @@ func (p *Provider) invokeChat(ctx context.Context, req *model.Request) (*model.R
 
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
+		if p.baseURL == "" {
+			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or BASE_URL in .env: %w", err)
+		}
 		return nil, fmt.Errorf("http request: %w", err)
 	}
 	defer resp.Body.Close()
@@ -333,6 +341,9 @@ func (p *Provider) streamChat(ctx context.Context, req *model.Request) (<-chan m
 
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
+		if p.baseURL == "" {
+			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or BASE_URL in .env: %w", err)
+		}
 		return nil, fmt.Errorf("http request: %w", err)
 	}
 
@@ -853,6 +864,9 @@ func (p *Provider) invokeResponses(ctx context.Context, req *model.Request) (*mo
 
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
+		if p.baseURL == "" {
+			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or BASE_URL in .env: %w", err)
+		}
 		return nil, fmt.Errorf("http request: %w", err)
 	}
 	defer resp.Body.Close()
@@ -890,6 +904,9 @@ func (p *Provider) streamResponses(ctx context.Context, req *model.Request) (<-c
 
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
+		if p.baseURL == "" {
+			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or BASE_URL in .env: %w", err)
+		}
 		return nil, fmt.Errorf("http request: %w", err)
 	}
 
