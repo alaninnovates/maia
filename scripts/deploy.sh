@@ -54,9 +54,9 @@ info "Setting up configuration..."
 
 [ -f config.yaml ] || { cp config.example.yaml config.yaml; warn "Created config.yaml — edit with your LLM settings"; }
 [ -f extensions_config.json ] || { cp extensions_config.example.json extensions_config.json; ok "Created extensions_config.json"; }
-[ -f .env ] || { cp .env.example .env; warn "Created .env — set ANTHROPIC_AUTH_TOKEN"; }
+[ -f .env ] || { cp .env.example .env; warn "Created .env — set LLM_AUTH_TOKEN"; }
 
-[ -z "${ANTHROPIC_AUTH_TOKEN:-}" ] && warn "ANTHROPIC_AUTH_TOKEN not set — LLM calls may fail"
+[ -z "${LLM_AUTH_TOKEN:-}" ] && warn "LLM_AUTH_TOKEN not set — LLM calls may fail"
 
 # ── Run ───────────────────────────────────────────────────────────────────
 if [ "$MODE" = "docker" ]; then

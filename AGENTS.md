@@ -218,8 +218,8 @@ claude:
   model: "gpt-5.2"          # Model for Claude Code to use
   skip_permissions: true     # Required for non-interactive mode
   env:
-    ANTHROPIC_API_KEY: "$ANTHROPIC_AUTH_TOKEN"
-    ANTHROPIC_BASE_URL: "$ANTHROPIC_BASE_URL"
+    ANTHROPIC_API_KEY: "$LLM_AUTH_TOKEN"
+    ANTHROPIC_BASE_URL: "$LLM_BASE_URL"
 ```
 
 **Invocation flow**:

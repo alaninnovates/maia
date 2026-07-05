@@ -68,7 +68,7 @@ func NewProvider(baseURL, apiKey, modelName string, opts ...Option) *Provider {
 		opt(p)
 	}
 	if p.baseURL == "" {
-		slog.Warn("anthropic provider created with empty base_url — set model.base_url in config.yaml or BASE_URL in .env")
+		slog.Warn("anthropic provider created with empty base_url — set model.base_url in config.yaml or LLM_BASE_URL in .env")
 	}
 	return p
 }
@@ -79,14 +79,14 @@ func NewProvider(baseURL, apiKey, modelName string, opts ...Option) *Provider {
 
 // messagesRequest is the Anthropic Messages API request format.
 type messagesRequest struct {
-	Model       string              `json:"model"`
-	MaxTokens   int                 `json:"max_tokens"`
-	System      []systemBlock       `json:"system,omitempty"`
-	Messages    []messagesMessage   `json:"messages"`
-	Tools       []messagesTool      `json:"tools,omitempty"`
-	Temperature *float64            `json:"temperature,omitempty"`
-	Stream      bool                `json:"stream,omitempty"`
-	Metadata    map[string]any      `json:"metadata,omitempty"`
+	Model       string            `json:"model"`
+	MaxTokens   int               `json:"max_tokens"`
+	System      []systemBlock     `json:"system,omitempty"`
+	Messages    []messagesMessage `json:"messages"`
+	Tools       []messagesTool    `json:"tools,omitempty"`
+	Temperature *float64          `json:"temperature,omitempty"`
+	Stream      bool              `json:"stream,omitempty"`
+	Metadata    map[string]any    `json:"metadata,omitempty"`
 }
 
 type systemBlock struct {
@@ -95,8 +95,8 @@ type systemBlock struct {
 }
 
 type messagesMessage struct {
-	Role    string              `json:"role"`
-	Content json.RawMessage     `json:"content"`
+	Role    string          `json:"role"`
+	Content json.RawMessage `json:"content"`
 }
 
 type messagesTool struct {
@@ -107,13 +107,13 @@ type messagesTool struct {
 
 // messagesResponse is the Anthropic Messages API response format.
 type messagesResponse struct {
-	ID           string              `json:"id"`
-	Type         string              `json:"type"`
-	Role         string              `json:"role"`
-	Content      []contentBlock      `json:"content"`
-	Model        string              `json:"model"`
-	StopReason   string              `json:"stop_reason"`
-	Usage        messagesUsage       `json:"usage"`
+	ID         string         `json:"id"`
+	Type       string         `json:"type"`
+	Role       string         `json:"role"`
+	Content    []contentBlock `json:"content"`
+	Model      string         `json:"model"`
+	StopReason string         `json:"stop_reason"`
+	Usage      messagesUsage  `json:"usage"`
 }
 
 type contentBlock struct {
@@ -144,9 +144,9 @@ type messageStartEvent struct {
 }
 
 type contentBlockStartEvent struct {
-	Type         string        `json:"type"`
-	Index        int           `json:"index"`
-	ContentBlock contentBlock  `json:"content_block"`
+	Type         string       `json:"type"`
+	Index        int          `json:"index"`
+	ContentBlock contentBlock `json:"content_block"`
 }
 
 type contentBlockDeltaEvent struct {
@@ -156,8 +156,8 @@ type contentBlockDeltaEvent struct {
 }
 
 type deltaContent struct {
-	Type       string          `json:"type"`
-	Text       string          `json:"text,omitempty"`
+	Type        string          `json:"type"`
+	Text        string          `json:"text,omitempty"`
 	PartialJSON json.RawMessage `json:"partial_json,omitempty"`
 }
 
@@ -197,7 +197,7 @@ func (p *Provider) Invoke(ctx context.Context, req *model.Request) (*model.Respo
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
 		if p.baseURL == "" {
-			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or BASE_URL in .env: %w", err)
+			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or LLM_BASE_URL in .env: %w", err)
 		}
 		return nil, fmt.Errorf("http request: %w", err)
 	}
@@ -234,7 +234,7 @@ func (p *Provider) Stream(ctx context.Context, req *model.Request) (<-chan model
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
 		if p.baseURL == "" {
-			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or BASE_URL in .env: %w", err)
+			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or LLM_BASE_URL in .env: %w", err)
 		}
 		return nil, fmt.Errorf("http request: %w", err)
 	}

@@ -3,8 +3,23 @@
 An open-source agent system built in Go, inspired by the [ReAct](https://react-lm.github.io/) agent pattern, [Anthropic's MCP](https://modelcontextprotocol.io/) protocol, [Google's ACP](https://google.github.io/agent-protocol/) spec, and the broader agent tooling ecosystem.
 
 Maia runs a composable ReAct loop with streaming model calls, concurrent tool
-execution, 24 middleware hooks, and SQLite persistence — all in a single 17 MB
+execution, 24 middleware hooks, and SQLite persistence — all in a single 30 MB
 static binary with no Python needed.
+
+## Quick Start
+
+```bash
+# Copy and edit configuration.
+make config          # Creates config.yaml, .env, extensions_config.json
+
+# Set your API key in .env.
+# LLM_AUTH_TOKEN=sk-your-key-here
+
+# Run gateway + frontend locally.
+make dev-stop ; make dev-full        # Gateway :8002, Frontend :3000
+
+# Open browser localhost:3000
+```
 
 ## Architecture
 
@@ -56,22 +71,6 @@ static binary with no Python needed.
 ├──────────────────────────────────────────────────────────────────────┤
 │  Store (SQLite)          Memory (JSON)        Skills (filesystem)    │
 └──────────────────────────────────────────────────────────────────────┘
-```
-
-## Quick Start
-
-```bash
-# Copy and edit configuration.
-make config          # Creates config.yaml, .env, extensions_config.json
-
-# Set your API key in .env.
-# ANTHROPIC_AUTH_TOKEN=sk-your-key-here
-
-# Run gateway + frontend locally.
-make dev-full        # Gateway :8002, Frontend :3000
-
-# Or run just the gateway.
-make run             # Gateway :8002 only
 ```
 
 ## Model Providers

@@ -168,7 +168,7 @@ func NewProvider(baseURL, apiKey, modelName string, opts ...Option) *Provider {
 		opt(p)
 	}
 	if p.baseURL == "" {
-		slog.Warn("openai provider created with empty base_url — set model.base_url in config.yaml or BASE_URL in .env")
+		slog.Warn("openai provider created with empty base_url — set model.base_url in config.yaml or LLM_BASE_URL in .env")
 	}
 	return p
 }
@@ -295,7 +295,7 @@ func (p *Provider) invokeChat(ctx context.Context, req *model.Request) (*model.R
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
 		if p.baseURL == "" {
-			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or BASE_URL in .env: %w", err)
+			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or LLM_BASE_URL in .env: %w", err)
 		}
 		return nil, fmt.Errorf("http request: %w", err)
 	}
@@ -342,7 +342,7 @@ func (p *Provider) streamChat(ctx context.Context, req *model.Request) (<-chan m
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
 		if p.baseURL == "" {
-			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or BASE_URL in .env: %w", err)
+			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or LLM_BASE_URL in .env: %w", err)
 		}
 		return nil, fmt.Errorf("http request: %w", err)
 	}
@@ -668,13 +668,13 @@ func jsonEscape(s string) string {
 
 // responsesRequest is the request body for the Codex Responses API.
 type responsesRequest struct {
-	Model         string              `json:"model"`
-	Instructions  string              `json:"instructions"`
-	Input         []responsesInputItem `json:"input"`
-	Tools         []responsesTool     `json:"tools,omitempty"`
-	Store         bool                `json:"store"`
-	Stream        bool                `json:"stream"`
-	Reasoning     *responsesReasoning `json:"reasoning,omitempty"`
+	Model        string               `json:"model"`
+	Instructions string               `json:"instructions"`
+	Input        []responsesInputItem `json:"input"`
+	Tools        []responsesTool      `json:"tools,omitempty"`
+	Store        bool                 `json:"store"`
+	Stream       bool                 `json:"stream"`
+	Reasoning    *responsesReasoning  `json:"reasoning,omitempty"`
 }
 
 type responsesInputItem struct {
@@ -682,10 +682,10 @@ type responsesInputItem struct {
 	Content string `json:"content,omitempty"` // text content
 
 	// For function_call type.
-	Type    string `json:"type,omitempty"`    // "function_call"
-	Name    string `json:"name,omitempty"`    // tool name
-	CallID  string `json:"call_id,omitempty"` // tool call ID
-	Args    string `json:"arguments,omitempty"` // JSON args
+	Type   string `json:"type,omitempty"`      // "function_call"
+	Name   string `json:"name,omitempty"`      // tool name
+	CallID string `json:"call_id,omitempty"`   // tool call ID
+	Args   string `json:"arguments,omitempty"` // JSON args
 
 	// For function_call_output type.
 	Output string `json:"output,omitempty"` // tool result
@@ -705,14 +705,14 @@ type responsesReasoning struct {
 
 // responsesAPIResponse is the completed response from the Codex Responses API.
 type responsesAPIResponse struct {
-	ID     string               `json:"id"`
-	Model  string               `json:"model"`
+	ID     string                `json:"id"`
+	Model  string                `json:"model"`
 	Output []responsesOutputItem `json:"output"`
 	Usage  responsesUsage        `json:"usage"`
 }
 
 type responsesOutputItem struct {
-	Type    string `json:"type"` // "message", "function_call", "reasoning"
+	Type string `json:"type"` // "message", "function_call", "reasoning"
 
 	// For type="message".
 	Content []responsesContentPart `json:"content,omitempty"`
@@ -865,7 +865,7 @@ func (p *Provider) invokeResponses(ctx context.Context, req *model.Request) (*mo
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
 		if p.baseURL == "" {
-			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or BASE_URL in .env: %w", err)
+			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or LLM_BASE_URL in .env: %w", err)
 		}
 		return nil, fmt.Errorf("http request: %w", err)
 	}
@@ -905,7 +905,7 @@ func (p *Provider) streamResponses(ctx context.Context, req *model.Request) (<-c
 	resp, err := p.client.Do(httpReq)
 	if err != nil {
 		if p.baseURL == "" {
-			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or BASE_URL in .env: %w", err)
+			return nil, fmt.Errorf("http request: model.base_url is empty — set model.base_url in config.yaml or LLM_BASE_URL in .env: %w", err)
 		}
 		return nil, fmt.Errorf("http request: %w", err)
 	}

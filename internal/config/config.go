@@ -328,7 +328,7 @@ type ClaudeConfigYAML struct {
 	AddDirs []string `yaml:"add_dirs"`
 
 	// Env maps environment variables to inject. Values starting with $ are
-	// resolved from the host environment (e.g. ANTHROPIC_API_KEY: $ANTHROPIC_AUTH_TOKEN).
+	// resolved from the host environment (e.g. ANTHROPIC_API_KEY: $LLM_AUTH_TOKEN).
 	Env map[string]string `yaml:"env"`
 
 	// SessionPersistence enables multi-turn conversations with Claude Code.

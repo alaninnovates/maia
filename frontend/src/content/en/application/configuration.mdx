@@ -42,8 +42,8 @@ Configure the LLM provider and model. At least one model is required.
 ```yaml
 model:
   provider: "openai"              # "openai" or "anthropic"
-  base_url: "$BASE_URL"           # API endpoint (env var expansion supported)
-  api_key: "$ANTHROPIC_AUTH_TOKEN" # API key (referenced from .env)
+  base_url: "$LLM_BASE_URL"           # API endpoint (env var expansion supported)
+  api_key: "$LLM_AUTH_TOKEN" # API key (referenced from .env)
   name: "gpt-4o"                  # Model identifier
   temperature: 0.7
   max_tokens: 4096
@@ -176,14 +176,14 @@ The `.env` file is loaded at startup **before** `config.yaml` is parsed. This me
 
 | Variable                | Required | Description                                                      |
 | ----------------------- | -------- | ---------------------------------------------------------------- |
-| `ANTHROPIC_AUTH_TOKEN`  | Yes      | LLM API key (referenced by `api_key:` in config)                |
+| `LLM_AUTH_TOKEN`  | Yes      | LLM API key (referenced by `api_key:` in config)                |
 | `PORT`                  | Optional | Gateway port (default: 8002)                                     |
 
 Additional API keys as needed:
 
 ```bash
 # .env
-ANTHROPIC_AUTH_TOKEN=sk-your-key-here
+LLM_AUTH_TOKEN=sk-your-key-here
 SERPER_API_KEY=...          # For web_search backend: serper
 BRAVE_API_KEY=...           # For web_search backend: brave
 TAVILY_API_KEY=...          # For web_search backend: tavily

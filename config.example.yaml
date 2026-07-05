@@ -43,13 +43,13 @@ agent:
     - When chatting over IM channels (Telegram, Slack, Discord, etc.), keep responses concise and well-formatted. Use markdown where supported, but avoid overly long outputs.
 
 model:
-  # Provider: "openai" (OpenAI-compatible), "anthropic" (Claude), or "codex" (Codex Responses API)
+  # Provider: "openai" (OpenAI-compatible, deepseek), "anthropic" (Claude), or "codex" (Codex Responses API)
   provider: "openai"
   # Base URL for the LLM API endpoint.
-  base_url: "$BASE_URL"
+  base_url: "$LLM_BASE_URL"
   # API key for authentication.
-  api_key: "$ANTHROPIC_AUTH_TOKEN"
-  # Model name (e.g. "gpt-4o" for openai, "claude-sonnet-4-20250514" for anthropic).
+  api_key: "$LLM_AUTH_TOKEN"
+  # Model name (e.g. "gpt-4o" for openai, "claude-sonnet-4-20250514" for anthropic, "deepseek-v4-pro" for deepseek).
   name: "gpt-5.2"
   temperature: 0.7
   max_tokens: 4096
@@ -185,7 +185,7 @@ acp:
 #     model: "gpt-5.2"
 #     skip_permissions: true
 #     env:
-#       ANTHROPIC_API_KEY: "$ANTHROPIC_AUTH_TOKEN"
+#       ANTHROPIC_API_KEY: "$LLM_AUTH_TOKEN"
 #       ANTHROPIC_BASE_URL: "https://api.anthropic.com/"
 claude:
   enabled: false

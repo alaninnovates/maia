@@ -48,7 +48,7 @@ This creates `config.yaml`, `.env`, and `extensions_config.json` from templates 
 Edit `.env` and add your LLM API key:
 
 ```bash
-ANTHROPIC_AUTH_TOKEN=sk-your-key-here
+LLM_AUTH_TOKEN=sk-your-key-here
 ```
 
 Then edit `config.yaml` to configure a model. The minimum is setting the model name and ensuring the API key reference is correct:
@@ -56,8 +56,8 @@ Then edit `config.yaml` to configure a model. The minimum is setting the model n
 ```yaml
 model:
   provider: "openai"         # or "anthropic"
-  base_url: "$BASE_URL"      # your API endpoint
-  api_key: "$ANTHROPIC_AUTH_TOKEN"
+  base_url: "$LLM_BASE_URL"      # your API endpoint
+  api_key: "$LLM_AUTH_TOKEN"
   name: "gpt-4o"             # model identifier
 ```
 

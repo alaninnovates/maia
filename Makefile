@@ -47,7 +47,7 @@ setup: config  ## First-time setup
 	@echo ""
 	@echo "Setup complete. Next steps:"
 	@echo "  1. Edit config.yaml — set your LLM provider and api_key"
-	@echo "  2. Edit .env — set ANTHROPIC_AUTH_TOKEN"
+	@echo "  2. Edit .env — set LLM_AUTH_TOKEN"
 	@echo "  3. Run: make dev-full"
 	@echo ""
 
