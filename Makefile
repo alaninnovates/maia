@@ -9,7 +9,13 @@ run: build     ## Run Maia gateway only (port 8002)
 dev:           ## Run gateway with auto-reload (requires air)
 	air -c .air.toml
 
-dev-full:      ## Run gateway + frontend (gateway :8002, frontend :3000)
+frontend-install: ## Install frontend dependencies if needed
+	@if [ ! -d "frontend/node_modules" ]; then \
+		echo "node_modules not found in frontend, running npm install..."; \
+		(cd frontend && npx npm install); \
+	fi
+
+dev-full: frontend-install ## Run gateway + frontend (gateway :8002, frontend :3000)
 	@$(MAKE) build
 	@echo "Starting gateway on :8002..."
 	@./maia --config config.yaml &>/tmp/maia.log & MAIA_PID=$$!; \
